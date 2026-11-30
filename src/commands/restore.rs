@@ -25,7 +25,7 @@ impl fmt::Display for FileToRestore {
     }
 }
 
-pub fn restore(config: crate::config::Config, args: &Args, automatic: bool, path: &str) {
+pub fn restore(config: &crate::config::Config, args: &Args, automatic: bool, path: &str) {
     let dest = std::path::absolute(path)
         .unwrap()
         .normalize_lexically()
@@ -42,7 +42,7 @@ pub fn restore(config: crate::config::Config, args: &Args, automatic: bool, path
         .collect();
 
     let mut finds = vec![];
-    for mut file in crate::roots::get_all(&config, args) {
+    for mut file in crate::roots::get_all(config, args) {
         file.push(&suffix);
 
         if file.exists() {

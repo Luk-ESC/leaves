@@ -22,14 +22,14 @@ pub struct Args {
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
-    /// Restore a file by its path
+    /// Restore files by their paths
     #[command(arg_required_else_help = true, alias = "r")]
     Restore {
         #[arg(short, long)]
         automatic: bool,
 
-        #[arg()]
-        path: String,
+        #[arg(required = true, num_args = 1..)]
+        paths: Vec<String>,
     },
 
     /// Find a file by name or regex query

@@ -15,8 +15,10 @@ fn main() {
     let config: config::Config = confy::load("leaves", Some("leaves")).unwrap();
 
     match &args.command {
-        Commands::Restore { automatic, path } => {
-            commands::restore::restore(config, &args, *automatic, path)
+        Commands::Restore { automatic, paths } => {
+            for path in paths {
+                commands::restore::restore(&config, &args, *automatic, path);
+            }
         }
 
         Commands::Query { path, search } => commands::query::query(config, &args, *path, search),
