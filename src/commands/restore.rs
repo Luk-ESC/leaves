@@ -1,5 +1,6 @@
 use std::fmt;
 use std::fs::Metadata;
+use std::io::Read;
 use std::path::Component;
 use std::path::Path;
 use std::path::PathBuf;
@@ -57,7 +58,7 @@ pub fn restore(config: &crate::config::Config, args: &Args, automatic: bool, pat
         panic!("No file to restore found!");
     }
 
-    let chosen = if automatic || finds.len() == 1 {
+    let chosen = if automatic || identical_files(&finds) {
         finds.swap_remove(0)
     } else {
         println!("{} finds: ", finds.len());
@@ -70,6 +71,49 @@ pub fn restore(config: &crate::config::Config, args: &Args, automatic: bool, pat
     copy_recursively(&chosen.path, &dest).unwrap();
 
     println!("{}", chosen.path.to_string_lossy().into_owned());
+}
+
+const MAX_CONTENT_CHECK_SIZE: u64 = 512 * 1024 * 1024;
+
+fn identical_files(files: &[FileToRestore]) -> bool {
+    let Some(first) = files.first() else {
+        return false;
+    };
+
+    if files.len() == 1 {
+        return true;
+    }
+
+    let size = first.meta.len();
+    if size > MAX_CONTENT_CHECK_SIZE
+        || files
+            .iter()
+            .any(|file| !file.meta.is_file() || file.meta.len() != size)
+    {
+        return false;
+    }
+
+    files[1..]
+        .iter()
+        .all(|file| same_content(&first.path, &file.path).unwrap_or(false))
+}
+
+fn same_content(first: &Path, second: &Path) -> std::io::Result<bool> {
+    let mut first = std::fs::File::open(first)?;
+    let mut second = std::fs::File::open(second)?;
+    let mut first_buf = [0; 64 * 1024];
+    let mut second_buf = [0; 64 * 1024];
+
+    loop {
+        let count = first.read(&mut first_buf)?;
+        if count == 0 {
+            return Ok(second.read(&mut second_buf)? == 0);
+        }
+        second.read_exact(&mut second_buf[..count])?;
+        if first_buf[..count] != second_buf[..count] {
+            return Ok(false);
+        }
+    }
 }
 
 fn copy_recursively(src: &Path, dest: &Path) -> std::io::Result<()> {
